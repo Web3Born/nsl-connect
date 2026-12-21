@@ -83,6 +83,13 @@ button{transition:transform .12s,opacity .2s;box-shadow:0 8px 18px -10px var(--b
 #view{transition:box-shadow .3s}#view.live{box-shadow:0 0 0 3px var(--brand),0 0 28px -4px var(--brand)}
 #say.busy{animation:glow 1s infinite}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wave i{transform:scaleY(.6)}}
+button.alt{background:var(--soft);color:var(--ink);box-shadow:none}
+li .phr{flex:1;text-align:left;background:none;box-shadow:none;color:var(--ink);padding:8px 0;min-height:44px}
+#mine:empty::before{content:"No saved phrases yet. Type a message and tap Save phrase.";color:var(--mute)}
+#big{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center;animation:in .25s ease both}
+#big[hidden]{display:none}
+#bigtext{margin:0;color:#fff;font:800 clamp(2.4rem,12vw,5rem)/1.15 system-ui,sans-serif;overflow-wrap:anywhere}
+#big small{color:#aaa;font-size:1rem}
 </style>
 </head>
 <body>
@@ -90,7 +97,7 @@ button{transition:transform .12s,opacity .2s;box-shadow:0 8px 18px -10px var(--b
 <a href="#sign"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6m0-7a1.5 1.5 0 013 0v7m0-5a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 15"/></svg></b>Sign camera<small>Recognise your signs</small></a>
 <a href="#library"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg></b>Sign library<small>Signs you saved</small></a>
 <a href="#listen"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></b>Live captions<small>Speech to text</small></a>
-<a href="#speak"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.5. Sign recognition is experimental.</p></section>
+<a href="#speak"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.6. Sign recognition is experimental.</p></section>
 <section id="sign"><h1>Sign camera</h1><p id="hint">Good light, one hand, about an arm’s length from the camera. Hold the sign still.</p><button id="start">Start camera</button>
 <p id="status" class="pill" role="status"></p>
 <div id="view"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
@@ -117,9 +124,12 @@ button{transition:transform .12s,opacity .2s;box-shadow:0 8px 18px -10px var(--b
 <section id="listen"><h1>Live captions</h1><span id="lstatus" class="pill" hidden>Listening</span><div class="row sizer"><button data-d="-1" aria-label="Smaller text">A−</button><button data-d="1" aria-label="Larger text">A+</button></div><div id="captions" aria-live="polite"></div>
 <div class="row"><button id="mic">Start listening</button><button id="clear">Clear</button></div></section>
 <section id="speak"><h1>Type and speak</h1><p>Tap a phrase, or type your own.</p><div class="chips"><button class="chip">Hello</button><button class="chip">How are you?</button><button class="chip">Thank you</button><button class="chip">Yes</button><button class="chip">No</button><button class="chip">Please help me</button></div><div class="row sizer"><button data-d="-1" aria-label="Smaller text">A−</button><button data-d="1" aria-label="Larger text">A+</button></div><textarea id="text" placeholder="Type your message" aria-label="Message"></textarea>
-<div class="row"><button id="say">Speak</button><button id="hush">Stop</button></div></section>
-<footer>HearMate 0.5 · A product of Afriplex Blockchain Lab<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
+<div class="row"><button id="say">Speak</button><button id="hush">Stop</button></div>
+<div class="row"><button id="show" class="alt">Show full screen</button><button id="savep" class="alt">Save phrase</button></div>
+<h2>My phrases</h2><ul id="mine"></ul></section>
+<footer>HearMate 0.6 · A product of Afriplex Blockchain Lab<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
 <nav id="tabs" aria-label="Main"><a href="#home"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</a><a href="#sign"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6m0-7a1.5 1.5 0 013 0v7m0-5a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 15"/></svg></span>Sign</a><a href="#library"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg></span>Library</a><a href="#listen"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span>Captions</a><a href="#speak"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></span>Speak</a></nav>
+<div id="big" hidden role="dialog" aria-label="Message" tabindex="-1"><p id="bigtext"></p><small>Tap anywhere to close</small></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

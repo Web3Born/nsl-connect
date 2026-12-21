@@ -1,11 +1,11 @@
-# HearMate 0.5
+# HearMate 0.6
 
 Communication tools for Deaf and hearing people, starting with Nigerian Sign Language (NSL).
 
 - Sign camera: recognises still, one-handed signs that you record yourself.
 - Sign library: saved signs, export and import, and a fingerprint code for a set of samples.
 - Live captions: speech to text.
-- Type and speak: text to speech with quick phrases.
+- Type and speak: text to speech with quick phrases, your own saved phrases, and a full-screen view to show a message.
 
 Sign recognition is experimental. It does not handle movement, two-handed signs, facial expressions or body position. Confidence is a rough similarity score, not a measured accuracy. Have an NSL expert validate every sign.
 

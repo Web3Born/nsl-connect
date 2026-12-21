@@ -198,3 +198,38 @@ document.querySelectorAll('.sizer button').forEach(b => b.onclick = () => {
   try { localStorage.setItem('hm-size', size); } catch {}
 });
 applySize();
+
+// My phrases: saved on this phone only.
+let mine = [];
+try { mine = JSON.parse(localStorage.getItem('hm-phrases')) || []; } catch {}
+if (!Array.isArray(mine)) mine = [];
+function renderMine() {
+  $('mine').replaceChildren(...mine.map((p, i) => {
+    const li = document.createElement('li'), go = document.createElement('button'), del = document.createElement('button');
+    go.className = 'phr'; go.textContent = p; go.onclick = () => { $('text').value = p; $('say').click(); };
+    del.textContent = 'Delete'; del.setAttribute('aria-label', `Delete phrase: ${p}`);
+    del.onclick = () => { mine.splice(i, 1); saveMine(); };
+    li.append(go, del);
+    return li;
+  }));
+}
+function saveMine() {
+  try { localStorage.setItem('hm-phrases', JSON.stringify(mine)); } catch {}
+  renderMine();
+}
+$('savep').onclick = () => {
+  const t = $('text').value.trim().slice(0, 200);
+  if (t && !mine.includes(t) && mine.length < 30) { mine.unshift(t); saveMine(); }
+};
+let lock;
+$('show').onclick = async () => {
+  const t = $('text').value.trim();
+  if (!t) return;
+  $('bigtext').textContent = t; $('big').hidden = false; $('big').focus();
+  try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+};
+function closeBig() { $('big').hidden = true; lock?.release?.(); lock = null; }
+$('big').onclick = closeBig;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeBig(); });
+addEventListener('hashchange', closeBig);
+renderMine();
