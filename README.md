@@ -1,7 +1,8 @@
-# HearMate 0.7
+# HearMate 0.8
 
 Communication tools for Deaf and hearing people, starting with Nigerian Sign Language (NSL).
 
+- Conversation: a hearing person speaks and sees captions; the Deaf person types or taps a reply that is shown and spoken aloud. Not saved.
 - Sign camera: recognises still, one-handed signs that you record yourself.
 - Sign library: saved signs, export and import, and a fingerprint code for a set of samples.
 - Live captions: speech to text.

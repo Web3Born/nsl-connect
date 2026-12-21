@@ -135,6 +135,7 @@ function route() {
     $('start').disabled = false; $('record').disabled = true; pending = 0;
   }
   if (id !== 'listen') rec?.stop();
+  if (id !== 'talk') { tListening = false; trec?.stop(); }
   if (id !== 'speak') speechSynthesis.cancel();
 }
 
@@ -233,3 +234,58 @@ $('big').onclick = closeBig;
 addEventListener('keydown', e => { if (e.key === 'Escape') closeBig(); });
 addEventListener('hashchange', closeBig);
 renderMine();
+
+// Conversation mode. Messages stay on screen only and are not saved.
+var tListening = false, trec = null;
+function bubble(who, text) {
+  const d = document.createElement('div'), s = document.createElement('small');
+  d.className = `msg ${who}`; s.textContent = who === 'heard' ? 'Heard' : 'You';
+  d.append(s, text); $('log').append(d);
+  while ($('log').children.length > 50) $('log').firstChild.remove();
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function startTalk() {
+  if (trec) return;
+  if (!Speech) { $('tnote').textContent = 'Speech recognition is not supported in this browser. Use Chrome.'; tListening = false; return; }
+  trec = new Speech();
+  trec.lang = 'en-NG'; trec.continuous = true; trec.interimResults = true;
+  trec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) { const t = r[0].transcript.trim(); if (t) bubble('heard', t); } else interim += r[0].transcript;
+    }
+    $('tlive').textContent = interim || 'Listening';
+  };
+  trec.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    tListening = false; $('tnote').textContent = `Listening stopped: ${e.error}`;
+  };
+  trec.onend = () => {
+    trec = null; $('tlive').hidden = true;
+    $('tmic').textContent = tListening ? 'Stop listening' : 'Start listening';
+    if (tListening) startTalk();
+  };
+  try { trec.start(); $('tmic').textContent = 'Stop listening'; $('tlive').hidden = false; $('tlive').textContent = 'Listening'; }
+  catch { trec = null; tListening = false; }
+}
+$('tmic').onclick = () => {
+  if (tListening) { tListening = false; trec?.stop(); return; }
+  tListening = true; $('tnote').textContent = ''; startTalk();
+};
+function sendReply(text) {
+  text = text.trim().slice(0, 300);
+  if (!text) return;
+  bubble('typed', text);
+  if (!$('tspeak').checked) return;
+  const was = tListening;
+  if (was) { tListening = false; trec?.stop(); }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.onend = u.onerror = () => { if (was && location.hash === '#talk') { tListening = true; startTalk(); } };
+  speechSynthesis.speak(u);
+}
+$('tsend').onclick = () => { sendReply($('tin').value); $('tin').value = ''; $('tin').focus(); };
+$('tin').onkeydown = e => { if (e.key === 'Enter') $('tsend').click(); };
+document.querySelectorAll('.qk').forEach(b => b.onclick = () => sendReply(b.textContent));
+$('tclear').onclick = () => { $('log').replaceChildren(); $('tnote').textContent = ''; };
