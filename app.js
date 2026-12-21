@@ -1,0 +1,157 @@
+const $ = id => document.getElementById(id);
+const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const KEY = 'nsl-samples';
+const MAX_DIST = 1.5; // lower = stricter "not recognised"
+let samples = [], landmarker, pending = 0, label = '', lastTime = -1, lastSample = 0;
+try { samples = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+
+function store() {
+  try { localStorage.setItem(KEY, JSON.stringify(samples)); }
+  catch { $('status').textContent = 'Could not save. Export your samples now.'; }
+  render();
+}
+
+function render() {
+  const counts = {};
+  samples.forEach(s => counts[s.label] = (counts[s.label] || 0) + 1);
+  $('list').replaceChildren(...Object.entries(counts).map(([name, n]) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    li.textContent = `${name}: ${n} samples`;
+    b.textContent = 'Delete';
+    b.onclick = () => { if (confirm(`Delete ${name}?`)) { samples = samples.filter(s => s.label !== name); store(); } };
+    li.append(b);
+    return li;
+  }));
+}
+
+// Wrist at origin, scaled by hand size; left hands mirrored to match right.
+function features(points, side, w, h) {
+  const flip = side === 'Left' ? -1 : 1, o = points[0];
+  const v = points.map(p => [(p.x - o.x) * w * flip, (p.y - o.y) * h, (p.z - o.z) * w]);
+  const size = Math.hypot(...v[9]) || 1;
+  return v.flat().map(n => n / size);
+}
+
+// 5 nearest neighbours. Confidence = share of neighbours that agree and are close.
+function predict(f) {
+  const near = samples
+    .map(s => ({ label: s.label, d: Math.hypot(...s.f.map((n, i) => n - f[i])) }))
+    .sort((a, b) => a.d - b.d).slice(0, 5);
+  const votes = {};
+  near.filter(n => n.d < MAX_DIST).forEach(n => votes[n.label] = (votes[n.label] || 0) + 1 - n.d / MAX_DIST / 2);
+  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
+  return best ? [best[0], Math.round(best[1] / 5 * 100)] : ['', 0];
+}
+
+function show(text, score) {
+  $('result').textContent = text;
+  $('meter').value = score;
+  $('conf').textContent = `Confidence: ${score}%`;
+}
+
+function loop() {
+  if (!$('video').srcObject) return;
+  const video = $('video'), canvas = $('canvas');
+  if (video.readyState >= 2 && video.currentTime !== lastTime) {
+    lastTime = video.currentTime;
+    const now = performance.now();
+    const res = landmarker.detectForVideo(video, now);
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    const hand = res.landmarks[0];
+    if (!hand) show('Show your hand', 0);
+    else {
+      ctx.fillStyle = '#4fd39b';
+      hand.forEach(p => { ctx.beginPath(); ctx.arc(p.x * canvas.width, p.y * canvas.height, 6, 0, 7); ctx.fill(); });
+      const f = features(hand, res.handednesses[0][0].categoryName, canvas.width, canvas.height);
+      if (pending && now - lastSample > 100) {
+        samples.push({ label, f }); lastSample = now; pending--;
+        $('status').textContent = pending ? `Recording: ${pending} left` : 'Recorded.';
+        if (!pending) store();
+      }
+      const [name, score] = predict(f);
+      show(score >= 60 ? name : 'Sign not recognised', score);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  $('status').textContent = 'Loading hand tracker…';
+  try {
+    const { FilesetResolver, HandLandmarker } = await import(`${CDN}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${CDN}/wasm`);
+    landmarker = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: MODEL }, runningMode: 'VIDEO', numHands: 1 });
+    $('video').srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+    await $('video').play();
+    $('status').textContent = 'Camera on.';
+    $('record').disabled = false;
+    loop();
+  } catch (e) {
+    $('status').textContent = `Could not start: ${e.message}. Check internet and camera permission.`;
+    $('start').disabled = false;
+  }
+};
+
+$('record').onclick = () => {
+  label = $('label').value.trim();
+  if (!label) { $('status').textContent = 'Type the sign’s meaning first.'; return; }
+  $('status').textContent = 'Get ready…';
+  setTimeout(() => { pending = 30; $('status').textContent = 'Recording. Hold the sign.'; }, 3000);
+};
+
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(samples)], { type: 'application/json' }));
+  a.download = 'nsl-samples.json';
+  a.click();
+};
+
+$('load').onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(data) || !data.every(s => typeof s.label === 'string' && s.f?.length === 63)) throw 0;
+    samples = samples.concat(data); store();
+  } catch { $('status').textContent = 'That is not a samples file.'; }
+};
+
+render();
+
+function route() {
+  const id = location.hash.slice(1) || 'home';
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id));
+  if (id !== 'sign') {
+    $('video').srcObject?.getTracks().forEach(t => t.stop());
+    $('video').srcObject = null;
+    $('start').disabled = false; $('record').disabled = true; pending = 0;
+  }
+  if (id !== 'listen') rec?.stop();
+  if (id !== 'speak') speechSynthesis.cancel();
+}
+
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, finalText = '';
+$('mic').onclick = () => {
+  if (rec) return rec.stop();
+  if (!Speech) { $('captions').textContent = 'Captions are not supported in this browser. Use Chrome.'; return; }
+  rec = new Speech();
+  rec.lang = 'en-NG'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+    }
+    $('captions').textContent = finalText + interim;
+  };
+  rec.onerror = e => $('captions').textContent = `${finalText} (Captions stopped: ${e.error})`;
+  rec.onend = () => { rec = null; $('mic').textContent = 'Start listening'; };
+  rec.start(); $('mic').textContent = 'Stop listening';
+};
+$('clear').onclick = () => { finalText = ''; $('captions').textContent = ''; };
+$('say').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance($('text').value)); };
+$('hush').onclick = () => speechSynthesis.cancel();
+addEventListener('hashchange', route);
+route();
