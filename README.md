@@ -9,3 +9,12 @@ Recognises a small set of still, one-handed signs that you record yourself.
 Limits: no movement, two-handed signs, face or body position. Confidence is a
 rough similarity score, not a measured accuracy. Have an NSL expert validate
 every sign, and test with people who did not record the samples.
+
+## Brand identity
+- Product: HearMate
+- Parent organisation: Afriplex Blockchain Lab
+- Category: AI Accessibility Technology
+- Initial market: Nigeria
+- First language: Nigerian Sign Language
+- Platform: Android (currently a web app that can be added to the home screen)
+- Mission: Connecting deaf and hearing communities through technology.
