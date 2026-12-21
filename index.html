@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HearMate</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b6b4f">
 <style>
 :root{color-scheme:light;--bg:#f3f6f4;--card:#fff;--ink:#0f241c;--mute:#52665e;--line:#dbe5e0;--brand:#0b6b4f;--on:#fff;--soft:#e2f2eb}
@@ -90,14 +92,15 @@ li .phr{flex:1;text-align:left;background:none;box-shadow:none;color:var(--ink);
 #big[hidden]{display:none}
 #bigtext{margin:0;color:#fff;font:800 clamp(2.4rem,12vw,5rem)/1.15 system-ui,sans-serif;overflow-wrap:anywhere}
 #big small{color:#aaa;font-size:1rem}
+.logo{display:block;border-radius:18px;margin-bottom:14px;box-shadow:0 0 0 2px #ffffff40,0 10px 24px -8px #0007}
 </style>
 </head>
 <body>
-<section id="home"><div class="hero"><h1>HearMate</h1><p>Connecting deaf and hearing communities through technology.</p><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><nav>
+<section id="home"><div class="hero"><img class="logo" src="icon.svg" alt="HearMate logo" width="64" height="64"><h1>HearMate</h1><p>Connecting deaf and hearing communities through technology.</p><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><nav>
 <a href="#sign"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6m0-7a1.5 1.5 0 013 0v7m0-5a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 15"/></svg></b>Sign camera<small>Recognise your signs</small></a>
 <a href="#library"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg></b>Sign library<small>Signs you saved</small></a>
 <a href="#listen"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></b>Live captions<small>Speech to text</small></a>
-<a href="#speak"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.6. Sign recognition is experimental.</p></section>
+<a href="#speak"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.7. Sign recognition is experimental.</p></section>
 <section id="sign"><h1>Sign camera</h1><p id="hint">Good light, one hand, about an arm’s length from the camera. Hold the sign still.</p><button id="start">Start camera</button>
 <p id="status" class="pill" role="status"></p>
 <div id="view"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
@@ -127,7 +130,7 @@ li .phr{flex:1;text-align:left;background:none;box-shadow:none;color:var(--ink);
 <div class="row"><button id="say">Speak</button><button id="hush">Stop</button></div>
 <div class="row"><button id="show" class="alt">Show full screen</button><button id="savep" class="alt">Save phrase</button></div>
 <h2>My phrases</h2><ul id="mine"></ul></section>
-<footer>HearMate 0.6 · A product of Afriplex Blockchain Lab<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
+<footer><img src="icon.svg" alt="" width="36" height="36" style="border-radius:10px"><br>HearMate 0.7 · A product of Afriplex Blockchain Lab<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
 <nav id="tabs" aria-label="Main"><a href="#home"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</a><a href="#sign"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6m0-7a1.5 1.5 0 013 0v7m0-5a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 15"/></svg></span>Sign</a><a href="#library"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg></span>Library</a><a href="#listen"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span>Captions</a><a href="#speak"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></span>Speak</a></nav>
 <div id="big" hidden role="dialog" aria-label="Message" tabindex="-1"><p id="bigtext"></p><small>Tap anywhere to close</small></div>
 <script type="module" src="app.js"></script>

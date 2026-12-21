@@ -1,4 +1,4 @@
-# HearMate 0.6
+# HearMate 0.7
 
 Communication tools for Deaf and hearing people, starting with Nigerian Sign Language (NSL).
 
@@ -8,6 +8,9 @@ Communication tools for Deaf and hearing people, starting with Nigerian Sign Lan
 - Type and speak: text to speech with quick phrases, your own saved phrases, and a full-screen view to show a message.
 
 Sign recognition is experimental. It does not handle movement, two-handed signs, facial expressions or body position. Confidence is a rough similarity score, not a measured accuracy. Have an NSL expert validate every sign.
+
+## Logo
+Two overlapping speech bubbles: a voice wave for speaking and a raised hand for signing. Files: `icon.svg` (source), `icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png`.
 
 ## Brand identity
 - Product: HearMate
