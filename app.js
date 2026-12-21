@@ -145,7 +145,7 @@ $('mic').onclick = () => {
   if (rec) return rec.stop();
   if (!Speech) { $('captions').textContent = 'Captions are not supported in this browser. Use Chrome.'; return; }
   rec = new Speech();
-  rec.lang = 'en-NG'; rec.continuous = true; rec.interimResults = true;
+  rec.lang = lang; rec.continuous = true; rec.interimResults = true;
   rec.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -162,6 +162,7 @@ $('clear').onclick = () => { finalText = ''; $('captions').textContent = ''; };
 $('say').onclick = () => {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance($('text').value);
+  voiceLang(u);
   u.onstart = () => $('say').classList.add('busy');
   u.onend = u.onerror = () => $('say').classList.remove('busy');
   speechSynthesis.speak(u);
@@ -248,7 +249,7 @@ function startTalk() {
   if (trec) return;
   if (!Speech) { $('tnote').textContent = 'Speech recognition is not supported in this browser. Use Chrome.'; tListening = false; return; }
   trec = new Speech();
-  trec.lang = 'en-NG'; trec.continuous = true; trec.interimResults = true;
+  trec.lang = lang; trec.continuous = true; trec.interimResults = true;
   trec.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -282,6 +283,7 @@ function sendReply(text) {
   if (was) { tListening = false; trec?.stop(); }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
+  voiceLang(u);
   u.onend = u.onerror = () => { if (was && location.hash === '#talk') { tListening = true; startTalk(); } };
   speechSynthesis.speak(u);
 }
@@ -289,3 +291,24 @@ $('tsend').onclick = () => { sendReply($('tin').value); $('tin').value = ''; $('
 $('tin').onkeydown = e => { if (e.key === 'Enter') $('tsend').click(); };
 document.querySelectorAll('.qk').forEach(b => b.onclick = () => sendReply(b.textContent));
 $('tclear').onclick = () => { $('log').replaceChildren(); $('tnote').textContent = ''; };
+
+// Language: a voice or recogniser may not exist on every phone, so this is experimental.
+var lang = 'en-NG';
+try { lang = localStorage.getItem('hm-lang') || 'en-NG'; } catch {}
+function voiceLang(u) {
+  const has = speechSynthesis.getVoices().some(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
+  if (has) u.lang = lang;
+}
+document.querySelectorAll('.lang').forEach(s => {
+  s.value = lang;
+  s.onchange = () => {
+    lang = s.value;
+    document.querySelectorAll('.lang').forEach(o => o.value = lang);
+    try { localStorage.setItem('hm-lang', lang); } catch {}
+    rec?.stop(); tListening = false; trec?.stop();
+  };
+});
+// Offline mode
+const net = () => { $('net').hidden = navigator.onLine; };
+addEventListener('online', net); addEventListener('offline', net); net();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
