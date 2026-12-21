@@ -3,24 +3,32 @@ const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const KEY = 'nsl-samples';
 const MAX_DIST = 1.5; // lower = stricter "not recognised"
-let current = '', samples = [], landmarker, pending = 0, label = '', lastTime = -1, lastSample = 0;
+let current = '', motion = [], mcap = null, holdUntil = 0, samples = [], landmarker, pending = 0, label = '', lastTime = -1, lastSample = 0;
 try { samples = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+try { motion = JSON.parse(localStorage.getItem('hm-motion')) || []; } catch {}
+if (!Array.isArray(motion)) motion = [];
 
 function store() {
-  try { localStorage.setItem(KEY, JSON.stringify(samples)); }
+  try { localStorage.setItem(KEY, JSON.stringify(samples)); localStorage.setItem('hm-motion', JSON.stringify(motion)); }
   catch { $('status').textContent = 'Could not save. Export your samples now.'; }
   render();
 }
 
 function render() {
   fingerprint();
-  const counts = {};
-  samples.forEach(s => counts[s.label] = (counts[s.label] || 0) + 1);
-  $('list').replaceChildren(...Object.entries(counts).map(([name, n]) => {
+  const rows = {};
+  samples.forEach(s => { const k = 'still\t' + s.label; rows[k] = (rows[k] || 0) + 1; });
+  motion.forEach(s => { const k = 'motion\t' + s.label; rows[k] = (rows[k] || 0) + 1; });
+  $('list').replaceChildren(...Object.entries(rows).map(([k, n]) => {
+    const [kind, name] = k.split('\t');
     const li = document.createElement('li'), b = document.createElement('button');
-    li.textContent = `${name}: ${n} samples`;
-    b.textContent = 'Delete';
-    b.onclick = () => { if (confirm(`Delete ${name}?`)) { samples = samples.filter(s => s.label !== name); store(); } };
+    li.textContent = `${name} (${kind}): ${n} samples`;
+    b.textContent = 'Delete'; b.setAttribute('aria-label', `Delete ${name} ${kind}`);
+    b.onclick = () => {
+      if (!confirm(`Delete ${name} (${kind})?`)) return;
+      if (kind === 'still') samples = samples.filter(s => s.label !== name); else motion = motion.filter(s => s.label !== name);
+      store();
+    };
     li.append(b);
     return li;
   }));
@@ -58,24 +66,26 @@ function loop() {
   if (video.readyState >= 2 && video.currentTime !== lastTime) {
     lastTime = video.currentTime;
     const now = performance.now();
+    if (mcap && now >= mcap.end) finishMotion();
     const res = landmarker.detectForVideo(video, now);
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
     const hand = res.landmarks[0];
     $('view').classList.toggle('live', !!hand);
-    if (!hand) show('Show your hand', 0);
+    if (!hand) { if (!mcap && now > holdUntil) show('Show your hand', 0); }
     else {
       ctx.fillStyle = '#4fd39b';
       hand.forEach(p => { ctx.beginPath(); ctx.arc(p.x * canvas.width, p.y * canvas.height, 6, 0, 7); ctx.fill(); });
-      const f = features(hand, res.handednesses[0][0].categoryName, canvas.width, canvas.height);
+      const side = res.handednesses[0][0].categoryName;
+      const f = features(hand, side, canvas.width, canvas.height);
+      if (mcap) mcap.frames.push({ f, p: [hand[0].x * (side === 'Left' ? -1 : 1), hand[0].y] });
       if (pending && now - lastSample > 100) {
         samples.push({ label, f }); lastSample = now; pending--;
         $('status').textContent = pending ? `Recording: ${pending} left` : 'Recorded.';
         $('recbar').value = 30 - pending;
         if (!pending) { store(); $('recbar').hidden = true; navigator.vibrate?.(150); }
       }
-      const [name, score] = predict(f);
-      show(score >= 60 ? name : 'Sign not recognised', score);
+      if (!mcap && now > holdUntil) { const [name, score] = predict(f); show(score >= 60 ? name : 'Sign not recognised', score); }
     }
   }
   requestAnimationFrame(loop);
@@ -91,7 +101,7 @@ $('start').onclick = async () => {
     $('video').srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
     await $('video').play();
     $('status').textContent = 'Camera on.';
-    $('record').disabled = false;
+    $('record').disabled = false; $('mrecord').disabled = false; $('mtest').disabled = false;
     loop();
   } catch (e) {
     $('status').textContent = `Could not start: ${e.message}. Check internet and camera permission.`;
@@ -108,7 +118,7 @@ $('record').onclick = () => {
 
 $('save').onclick = () => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(samples)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 2, samples, motion })], { type: 'application/json' }));
   a.download = 'nsl-samples.json';
   a.click();
 };
@@ -116,8 +126,11 @@ $('save').onclick = () => {
 $('load').onchange = async e => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
-    if (!Array.isArray(data) || !data.every(s => typeof s.label === 'string' && s.f?.length === 63)) throw 0;
-    samples = samples.concat(data); store();
+    const s = Array.isArray(data) ? data : data.samples, m = Array.isArray(data) ? [] : (data.motion || []);
+    if (!Array.isArray(s) || !Array.isArray(m)
+      || !s.every(x => typeof x.label === 'string' && x.f?.length === 63)
+      || !m.every(x => typeof x.label === 'string' && x.seq?.length === K * 65)) throw 0;
+    samples = samples.concat(s); motion = motion.concat(m); store();
   } catch { $('status').textContent = 'That is not a samples file.'; }
 };
 
@@ -132,7 +145,7 @@ function route() {
     $('recbar').hidden = true;
     $('video').srcObject?.getTracks().forEach(t => t.stop());
     $('video').srcObject = null;
-    $('start').disabled = false; $('record').disabled = true; pending = 0;
+    $('start').disabled = false; $('record').disabled = true; $('mrecord').disabled = true; $('mtest').disabled = true; pending = 0; mcap = null;
   }
   if (id !== 'listen') rec?.stop();
   if (id !== 'talk') { tListening = false; trec?.stop(); }
@@ -173,9 +186,9 @@ route();
 
 // SHA-256 of the samples; sorted so that their order does not matter.
 async function fingerprint() {
-  const text = JSON.stringify(samples.map(s => JSON.stringify([s.label, s.f])).sort());
+  const text = JSON.stringify(samples.map(s => JSON.stringify([s.label, s.f])).sort()) + (motion.length ? JSON.stringify(motion.map(s => JSON.stringify([s.label, s.seq])).sort()) : '');
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  current = samples.length ? [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') : '';
+  current = samples.length || motion.length ? [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') : '';
   $('print').textContent = current || 'No samples yet';
   $('copy').disabled = !current;
   check();
@@ -312,3 +325,53 @@ document.querySelectorAll('.lang').forEach(s => {
 const net = () => { $('net').hidden = navigator.onLine; };
 addEventListener('online', net); addEventListener('offline', net); net();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Motion signs: one 2-second capture, resampled to K frames (hand shape + path of the wrist).
+const K = 16, MOTION_MS = 2000, MAXM = 0.6;
+function toSeq(frames) {
+  const p0 = frames[0].p, out = [];
+  for (let i = 0; i < K; i++) {
+    const fr = frames[Math.round(i * (frames.length - 1) / (K - 1))];
+    out.push(...fr.f, (fr.p[0] - p0[0]) * 8, (fr.p[1] - p0[1]) * 8);
+  }
+  return out;
+}
+function predictMotion(seq) {
+  const near = motion
+    .map(s => ({ label: s.label, d: Math.sqrt(s.seq.reduce((a, n, i) => a + (n - seq[i]) ** 2, 0) / seq.length) }))
+    .sort((a, b) => a.d - b.d).slice(0, 3);
+  const votes = {};
+  near.forEach(n => votes[n.label] = (votes[n.label] || 0) + 1);
+  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0];
+  const d = near.find(n => n.label === best).d;
+  return [best, Math.max(0, Math.round(100 * (votes[best] / near.length) * (1 - d / MAXM)))];
+}
+function finishMotion() {
+  const m = mcap; mcap = null;
+  navigator.vibrate?.(150);
+  if (m.frames.length < 8) { $('status').textContent = 'Hand not seen enough. Keep your hand in view and try again.'; return; }
+  const seq = toSeq(m.frames).map(n => +n.toFixed(4));
+  if (m.mode === 'rec') {
+    motion.push({ label: m.label, seq }); store();
+    $('status').textContent = `Saved motion sample ${motion.filter(s => s.label === m.label).length} for “${m.label}”.`;
+  } else {
+    const [name, score] = predictMotion(seq);
+    holdUntil = performance.now() + 4000;
+    show(score >= 50 ? name : 'Sign not recognised', score);
+    $('status').textContent = 'Motion result shown.';
+  }
+}
+function startMotion(mode) {
+  if (mcap || !landmarker) return;
+  const lb = $('label').value.trim();
+  if (mode === 'rec' && !lb) { $('status').textContent = 'Type the sign’s meaning first.'; return; }
+  if (mode === 'test' && !motion.length) { $('status').textContent = 'Record some motion samples first.'; return; }
+  let n = 3;
+  const tick = () => {
+    if (n) { $('status').textContent = `Get ready… ${n--}`; setTimeout(tick, 1000); }
+    else { $('status').textContent = 'Go! Perform the sign now.'; mcap = { mode, label: lb, frames: [], end: performance.now() + MOTION_MS }; }
+  };
+  tick();
+}
+$('mrecord').onclick = () => startMotion('rec');
+$('mtest').onclick = () => startMotion('test');

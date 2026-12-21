@@ -1,11 +1,11 @@
-# HearMate 0.9
+# HearMate 0.10
 
 Communication tools for Deaf and hearing people, starting with Nigerian Sign Language (NSL).
 
 - Conversation: a hearing person speaks and sees captions; the Deaf person types or taps a reply that is shown and spoken aloud. Not saved.
 - Offline: the app opens without internet. Typing, phrases and speech work; captions need internet. The Sign camera works offline after it has been opened once online.
 - Language: Nigerian English, plus experimental Hausa, Yoruba and Igbo for captions and voice, depending on the phone and browser.
-- Sign camera: recognises still, one-handed signs that you record yourself.
+- Sign camera: recognises still, one-handed signs that you record yourself, and experimental motion signs: record a 2-second movement about 5 times, then test it.
 - Sign library: saved signs, export and import, and a fingerprint code for a set of samples.
 - Live captions: speech to text.
 - Type and speak: text to speech with quick phrases, your own saved phrases, and a full-screen view to show a message.

@@ -1,5 +1,5 @@
 // HearMate service worker: lets the app open and work without internet.
-const V = 'hearmate-0.9';
+const V = 'hearmate-0.10';
 const SHELL = ['./', 'index.html', 'app.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png'];
 const CDN = ['cdn.jsdelivr.net', 'storage.googleapis.com'];
 
