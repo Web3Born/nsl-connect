@@ -3,7 +3,7 @@ const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const KEY = 'nsl-samples';
 const MAX_DIST = 1.5; // lower = stricter "not recognised"
-let samples = [], landmarker, pending = 0, label = '', lastTime = -1, lastSample = 0;
+let current = '', samples = [], landmarker, pending = 0, label = '', lastTime = -1, lastSample = 0;
 try { samples = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
 
 function store() {
@@ -13,6 +13,7 @@ function store() {
 }
 
 function render() {
+  fingerprint();
   const counts = {};
   samples.forEach(s => counts[s.label] = (counts[s.label] || 0) + 1);
   $('list').replaceChildren(...Object.entries(counts).map(([name, n]) => {
@@ -121,6 +122,8 @@ render();
 
 function route() {
   const id = location.hash.slice(1) || 'home';
+  document.querySelectorAll('#tabs a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  scrollTo(0, 0);
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id));
   if (id !== 'sign') {
     $('video').srcObject?.getTracks().forEach(t => t.stop());
@@ -155,3 +158,22 @@ $('say').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(new S
 $('hush').onclick = () => speechSynthesis.cancel();
 addEventListener('hashchange', route);
 route();
+
+// SHA-256 of the samples; sorted so that their order does not matter.
+async function fingerprint() {
+  const text = JSON.stringify(samples.map(s => JSON.stringify([s.label, s.f])).sort());
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  current = samples.length ? [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') : '';
+  $('print').textContent = current || 'No samples yet';
+  $('copy').disabled = !current;
+  check();
+}
+function check() {
+  const want = $('expected').value.trim().toLowerCase();
+  $('match').textContent = !want ? '' : want === current ? '✅ Match: same samples' : '❌ No match';
+}
+$('expected').oninput = check;
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(current); $('copy').textContent = 'Copied'; }
+  catch { $('copy').textContent = 'Press and hold the code to copy'; }
+};

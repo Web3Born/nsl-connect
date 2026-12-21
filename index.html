@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NSL Connect</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b6b4f">
@@ -16,10 +16,10 @@ section{display:none}section.on{display:block}
 a{color:var(--brand);font-weight:600;text-decoration:none}
 .hero{background:var(--brand);color:var(--on);border-radius:24px;padding:24px;margin-bottom:16px}
 .hero h1{margin:0 0 4px}.hero p{color:inherit;margin:0}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-nav a{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 14px;color:var(--ink);min-height:150px}
-nav b{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--soft);font-size:1.5rem;margin-bottom:12px}
-nav small{display:block;color:var(--mute);font-weight:400}
+#home nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#home nav a{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 14px;color:var(--ink);min-height:150px}
+#home nav b{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--soft);font-size:1.5rem;margin-bottom:12px}
+#home nav small{display:block;color:var(--mute);font-weight:400}
 button,input{font:inherit;min-height:48px;padding:10px 18px;border-radius:14px}
 button{background:var(--brand);border:0;color:var(--on);font-weight:700;flex:1}
 section>button{width:100%}
@@ -35,6 +35,13 @@ ul{list-style:none;padding:0}
 li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0}
 li button{flex:0;background:var(--soft);color:var(--ink)}
 textarea,#captions{width:100%;min-height:240px;font:600 1.6rem/1.35 system-ui,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:16px}
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -4px 20px #0001;z-index:9}
+#tabs a{flex:1;max-width:100px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.75rem;color:var(--mute);border-radius:14px}
+#tabs span{font-size:1.35rem;line-height:1.4}
+#tabs a[aria-current]{background:var(--soft);color:var(--brand);font-weight:800}
+footer{text-align:center;font-size:.85rem;color:var(--mute);border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
+#print{display:block;word-break:break-all;background:var(--soft);border-radius:12px;padding:12px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -42,8 +49,8 @@ textarea,#captions{width:100%;min-height:240px;font:600 1.6rem/1.35 system-ui,sa
 <a href="#sign"><b aria-hidden="true">✋</b>Sign camera<small>Recognise your signs</small></a>
 <a href="#library"><b aria-hidden="true">📚</b>Sign library<small>Signs you saved</small></a>
 <a href="#listen"><b aria-hidden="true">💬</b>Live captions<small>Speech to text</small></a>
-<a href="#speak"><b aria-hidden="true">🔊</b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.2. Sign recognition is experimental.</p></section>
-<section id="sign"><a href="#home">← Home</a><h1>Sign camera</h1><button id="start">Start camera</button>
+<a href="#speak"><b aria-hidden="true">🔊</b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.3. Sign recognition is experimental.</p></section>
+<section id="sign"><h1>Sign camera</h1><button id="start">Start camera</button>
 <p id="status" role="status"></p>
 <div id="view"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
 <p id="result">—</p>
@@ -54,15 +61,23 @@ textarea,#captions{width:100%;min-height:240px;font:600 1.6rem/1.35 system-ui,sa
 <input id="label" placeholder="Meaning, e.g. Help">
 <div class="row"><button id="record" disabled>Record 30 samples</button></div>
 </section>
-<section id="library"><a href="#home">← Home</a><h1>Sign library</h1>
+<section id="library"><h1>Sign library</h1>
 <p>Signs saved on this phone. Not yet validated by an NSL expert. Record new ones on the Sign camera screen.</p>
 <ul id="list"></ul>
 <div class="row"><button id="save">Export samples</button><label>Import samples <input type="file" id="load" accept=".json"></label></div>
+<h2>Sign pack fingerprint</h2>
+<p>A code for your current samples. Any change to them changes the code. It does not mean an expert approved them.</p>
+<code id="print"></code>
+<div class="row"><button id="copy">Copy fingerprint</button></div>
+<input id="expected" aria-label="Fingerprint to check" placeholder="Paste a fingerprint to check">
+<p id="match" role="status"></p>
 </section>
-<section id="listen"><a href="#home">← Home</a><h1>Live captions</h1><div id="captions" aria-live="polite"></div>
+<section id="listen"><h1>Live captions</h1><div id="captions" aria-live="polite"></div>
 <div class="row"><button id="mic">Start listening</button><button id="clear">Clear</button></div></section>
-<section id="speak"><a href="#home">← Home</a><h1>Type and speak</h1><textarea id="text" placeholder="Type your message" aria-label="Message"></textarea>
+<section id="speak"><h1>Type and speak</h1><textarea id="text" placeholder="Type your message" aria-label="Message"></textarea>
 <div class="row"><button id="say">Speak</button><button id="hush">Stop</button></div></section>
+<footer>NSL Connect 0.3 · Built by Web3Born<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
+<nav id="tabs" aria-label="Main"><a href="#home"><span aria-hidden="true">🏠</span>Home</a><a href="#sign"><span aria-hidden="true">✋</span>Sign</a><a href="#library"><span aria-hidden="true">📚</span>Library</a><a href="#listen"><span aria-hidden="true">💬</span>Captions</a><a href="#speak"><span aria-hidden="true">🔊</span>Speak</a></nav>
 <script type="module" src="app.js"></script>
 </body>
 </html>
