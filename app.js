@@ -69,7 +69,8 @@ function loop() {
       if (pending && now - lastSample > 100) {
         samples.push({ label, f }); lastSample = now; pending--;
         $('status').textContent = pending ? `Recording: ${pending} left` : 'Recorded.';
-        if (!pending) store();
+        $('recbar').value = 30 - pending;
+        if (!pending) { store(); $('recbar').hidden = true; navigator.vibrate?.(150); }
       }
       const [name, score] = predict(f);
       show(score >= 60 ? name : 'Sign not recognised', score);
@@ -100,7 +101,7 @@ $('record').onclick = () => {
   label = $('label').value.trim();
   if (!label) { $('status').textContent = 'Type the sign’s meaning first.'; return; }
   $('status').textContent = 'Get ready…';
-  setTimeout(() => { pending = 30; $('status').textContent = 'Recording. Hold the sign.'; }, 3000);
+  setTimeout(() => { pending = 30; $('recbar').hidden = false; $('recbar').value = 0; $('status').textContent = 'Recording. Hold the sign.'; }, 3000);
 };
 
 $('save').onclick = () => {
@@ -126,6 +127,7 @@ function route() {
   scrollTo(0, 0);
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === id));
   if (id !== 'sign') {
+    $('recbar').hidden = true;
     $('video').srcObject?.getTracks().forEach(t => t.stop());
     $('video').srcObject = null;
     $('start').disabled = false; $('record').disabled = true; pending = 0;
@@ -150,8 +152,8 @@ $('mic').onclick = () => {
     $('captions').textContent = finalText + interim;
   };
   rec.onerror = e => $('captions').textContent = `${finalText} (Captions stopped: ${e.error})`;
-  rec.onend = () => { rec = null; $('mic').textContent = 'Start listening'; };
-  rec.start(); $('mic').textContent = 'Stop listening';
+  rec.onend = () => { rec = null; $('mic').textContent = 'Start listening'; $('lstatus').hidden = true; };
+  rec.start(); $('mic').textContent = 'Stop listening'; $('lstatus').hidden = false;
 };
 $('clear').onclick = () => { finalText = ''; $('captions').textContent = ''; };
 $('say').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance($('text').value)); };
@@ -177,3 +179,14 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(current); $('copy').textContent = 'Copied'; }
   catch { $('copy').textContent = 'Press and hold the code to copy'; }
 };
+
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => { $('text').value = b.textContent; $('say').click(); });
+let size = 1;
+try { size = Number(localStorage.getItem('hm-size')) || 1; } catch {}
+const applySize = () => document.documentElement.style.setProperty('--fs', size);
+document.querySelectorAll('.sizer button').forEach(b => b.onclick = () => {
+  size = Math.min(1.6, Math.max(0.8, size + Number(b.dataset.d) * 0.2));
+  applySize();
+  try { localStorage.setItem('hm-size', size); } catch {}
+});
+applySize();
