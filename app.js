@@ -46,8 +46,9 @@ function predict(f) {
 }
 
 function show(text, score) {
-  $('result').textContent = text;
-  $('meter').value = score;
+  const r = $('result');
+  if (r.textContent !== text) { r.textContent = text; r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop'); }
+  $('fill').style.width = score + '%'; $('fill').classList.toggle('hi', score >= 60);
   $('conf').textContent = `Confidence: ${score}%`;
 }
 
@@ -61,6 +62,7 @@ function loop() {
     canvas.width = video.videoWidth; canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
     const hand = res.landmarks[0];
+    $('view').classList.toggle('live', !!hand);
     if (!hand) show('Show your hand', 0);
     else {
       ctx.fillStyle = '#4fd39b';
@@ -156,7 +158,13 @@ $('mic').onclick = () => {
   rec.start(); $('mic').textContent = 'Stop listening'; $('lstatus').hidden = false;
 };
 $('clear').onclick = () => { finalText = ''; $('captions').textContent = ''; };
-$('say').onclick = () => { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance($('text').value)); };
+$('say').onclick = () => {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance($('text').value);
+  u.onstart = () => $('say').classList.add('busy');
+  u.onend = u.onerror = () => $('say').classList.remove('busy');
+  speechSynthesis.speak(u);
+};
 $('hush').onclick = () => speechSynthesis.cancel();
 addEventListener('hashchange', route);
 route();

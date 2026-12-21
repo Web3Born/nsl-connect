@@ -55,19 +55,47 @@ progress{width:100%;height:12px;accent-color:var(--brand)}progress[hidden]{displ
 #list:empty::before{content:"No signs saved yet. Record one on the Sign screen.";color:var(--mute)}
 #captions:empty::before{content:"Tap Start listening. Words appear here.";color:var(--mute);font-weight:400}
 #hint{font-size:.95rem}
+
+:root{--g1:#0b6b4f;--g2:#07402f;--heroink:#fff}
+@media(prefers-color-scheme:dark){:root{--g1:#48d3a0;--g2:#2a9e78;--heroink:#06140e}}
+.hero{background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--heroink);position:relative;overflow:hidden;padding:28px 24px;box-shadow:0 18px 40px -20px var(--g2)}
+.hero h1{font-size:2.1rem;letter-spacing:-.02em}
+.wave{display:flex;align-items:center;gap:5px;height:44px;margin-top:18px}
+.wave i{width:6px;height:100%;border-radius:4px;background:currentColor;opacity:.55;transform:scaleY(.25);animation:wave 1.3s ease-in-out infinite}
+.wave i:nth-child(2n){animation-delay:-.4s}.wave i:nth-child(3n){animation-delay:-.8s}.wave i:nth-child(5n){animation-delay:-.2s}
+@keyframes wave{50%{transform:scaleY(1)}}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{40%{transform:scale(1.08)}}
+@keyframes glow{50%{box-shadow:0 0 0 8px #0b6b4f33}}
+section.on{animation:in .35s ease both}
+#home nav a{animation:in .5s ease both;box-shadow:0 1px 2px #0001,0 14px 28px -18px #0004;transition:transform .15s,border-color .2s}
+#home nav a:nth-child(2){animation-delay:.07s}#home nav a:nth-child(3){animation-delay:.14s}#home nav a:nth-child(4){animation-delay:.21s}
+#home nav a:hover{border-color:var(--brand)}
+#home nav b{color:var(--brand)}
+a:active,button:active{transform:scale(.97)}
+button{transition:transform .12s,opacity .2s;box-shadow:0 8px 18px -10px var(--brand)}
+#tabs a{transition:background .25s,color .25s}
+#tabs a[aria-current] svg{animation:pop .35s}
+.bar{height:14px;background:var(--soft);border-radius:99px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--mute);border-radius:99px;transition:width .3s ease,background .3s}
+#fill.hi{background:var(--brand)}
+#result.pop{animation:pop .3s}
+#view{transition:box-shadow .3s}#view.live{box-shadow:0 0 0 3px var(--brand),0 0 28px -4px var(--brand)}
+#say.busy{animation:glow 1s infinite}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wave i{transform:scaleY(.6)}}
 </style>
 </head>
 <body>
-<section id="home"><div class="hero"><h1>HearMate</h1><p>Connecting deaf and hearing communities through technology.</p></div><nav>
-<a href="#sign"><b aria-hidden="true">✋</b>Sign camera<small>Recognise your signs</small></a>
-<a href="#library"><b aria-hidden="true">📚</b>Sign library<small>Signs you saved</small></a>
-<a href="#listen"><b aria-hidden="true">💬</b>Live captions<small>Speech to text</small></a>
-<a href="#speak"><b aria-hidden="true">🔊</b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.4. Sign recognition is experimental.</p></section>
+<section id="home"><div class="hero"><h1>HearMate</h1><p>Connecting deaf and hearing communities through technology.</p><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><nav>
+<a href="#sign"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6m0-7a1.5 1.5 0 013 0v7m0-5a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 15"/></svg></b>Sign camera<small>Recognise your signs</small></a>
+<a href="#library"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg></b>Sign library<small>Signs you saved</small></a>
+<a href="#listen"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></b>Live captions<small>Speech to text</small></a>
+<a href="#speak"><b aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></b>Type and speak<small>Text to audio</small></a></nav><p>Version 0.5. Sign recognition is experimental.</p></section>
 <section id="sign"><h1>Sign camera</h1><p id="hint">Good light, one hand, about an arm’s length from the camera. Hold the sign still.</p><button id="start">Start camera</button>
 <p id="status" class="pill" role="status"></p>
 <div id="view"><video id="video" playsinline muted></video><canvas id="canvas"></canvas></div>
 <p id="result">—</p>
-<meter id="meter" min="0" max="100" value="0"></meter>
+<div class="bar" aria-hidden="true"><div id="fill"></div></div>
 <div id="conf">Confidence: 0%</div>
 
 <h2>Teach a sign</h2>
@@ -90,8 +118,8 @@ progress{width:100%;height:12px;accent-color:var(--brand)}progress[hidden]{displ
 <div class="row"><button id="mic">Start listening</button><button id="clear">Clear</button></div></section>
 <section id="speak"><h1>Type and speak</h1><p>Tap a phrase, or type your own.</p><div class="chips"><button class="chip">Hello</button><button class="chip">How are you?</button><button class="chip">Thank you</button><button class="chip">Yes</button><button class="chip">No</button><button class="chip">Please help me</button></div><div class="row sizer"><button data-d="-1" aria-label="Smaller text">A−</button><button data-d="1" aria-label="Larger text">A+</button></div><textarea id="text" placeholder="Type your message" aria-label="Message"></textarea>
 <div class="row"><button id="say">Speak</button><button id="hush">Stop</button></div></section>
-<footer>HearMate 0.4 · A product of Afriplex Blockchain Lab<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
-<nav id="tabs" aria-label="Main"><a href="#home"><span aria-hidden="true">🏠</span>Home</a><a href="#sign"><span aria-hidden="true">✋</span>Sign</a><a href="#library"><span aria-hidden="true">📚</span>Library</a><a href="#listen"><span aria-hidden="true">💬</span>Captions</a><a href="#speak"><span aria-hidden="true">🔊</span>Speak</a></nav>
+<footer>HearMate 0.5 · A product of Afriplex Blockchain Lab<br><a href="https://github.com/Web3Born/nsl-connect">View source on GitHub</a></footer>
+<nav id="tabs" aria-label="Main"><a href="#home"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Home</a><a href="#sign"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 013 0v6m0-7a1.5 1.5 0 013 0v7m0-5a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 15"/></svg></span>Sign</a><a href="#library"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19a2 2 0 012-2h13"/></svg></span>Library</a><a href="#listen"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span>Captions</a><a href="#speak"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></span>Speak</a></nav>
 <script type="module" src="app.js"></script>
 </body>
 </html>

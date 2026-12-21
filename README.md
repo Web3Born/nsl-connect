@@ -1,14 +1,13 @@
-# HearMate 0.4
+# HearMate 0.5
 
-Recognises a small set of still, one-handed signs that you record yourself.
+Communication tools for Deaf and hearing people, starting with Nigerian Sign Language (NSL).
 
-1. Open the GitHub Pages link and open **Sign camera**, tap **Start camera**.
-2. Type a meaning, tap **Record 30 samples**, hold the sign.
-3. Repeat for at least two signs, then test. Export samples to back them up.
+- Sign camera: recognises still, one-handed signs that you record yourself.
+- Sign library: saved signs, export and import, and a fingerprint code for a set of samples.
+- Live captions: speech to text.
+- Type and speak: text to speech with quick phrases.
 
-Limits: no movement, two-handed signs, face or body position. Confidence is a
-rough similarity score, not a measured accuracy. Have an NSL expert validate
-every sign, and test with people who did not record the samples.
+Sign recognition is experimental. It does not handle movement, two-handed signs, facial expressions or body position. Confidence is a rough similarity score, not a measured accuracy. Have an NSL expert validate every sign.
 
 ## Brand identity
 - Product: HearMate
