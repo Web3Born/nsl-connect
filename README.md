@@ -1,4 +1,4 @@
-# NSL Connect 0.3
+# HearMate 0.3
 
 Recognises a small set of still, one-handed signs that you record yourself.
 
