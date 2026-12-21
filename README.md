@@ -1,4 +1,4 @@
-# NSL App 0.1
+# NSL Connect 0.2
 
 Recognises a small set of still, one-handed signs that you record yourself.
 
